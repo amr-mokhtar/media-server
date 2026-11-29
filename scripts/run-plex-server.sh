@@ -9,6 +9,7 @@ sudo docker rm $SERVER_NAME
 sudo docker run -d \
     --name $SERVER_NAME \
     --volume /$SERVER_NAME:/config \
+    --volume /$SERVER_NAME/ssl:/ssl \
     --volume /movies:/movies \
     --volume /tv:/tv \
     --volume /kids:/kids \
@@ -45,5 +46,5 @@ sudo docker run -d \
     --publish 32414:32414/udp \
     --publish 32469:32469 \
     --restart unless-stopped \
-    lscr.io/linuxserver/plex:latest
+    linuxserver/plex:1.43.2
 

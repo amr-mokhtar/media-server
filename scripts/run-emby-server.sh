@@ -3,12 +3,13 @@
 
 SERVER_NAME=emby-server
 
-mkdir /$SERVER_NAME
+sudo mkdir /$SERVER_NAME
 sudo docker stop $SERVER_NAME
 sudo docker rm $SERVER_NAME
 sudo docker run -d \
     --name $SERVER_NAME \
-    --volume /$SERVER_NAME:/config \
+    --volume /$SERVER_NAME-63E7:/config \
+    --volume /$SERVER_NAME/ssl:/ssl \
     --volume /movies:/movies \
     --volume /tv:/tv \
     --volume /kids:/kids \
@@ -37,5 +38,5 @@ sudo docker run -d \
     --env PID=1000 \
     --env PGID=100 \
     --restart unless-stopped \
-    emby/embyserver_arm64v8:latest
+    linuxserver/emby:arm64v8-4.9.5
 
