@@ -7,6 +7,7 @@ BASE_DIR="/$SERVER_NAME"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMPOSE_FILE="$SCRIPT_DIR/immich-docker-compose.yml"
 ENV_FILE="$BASE_DIR/.env"
+DB_USERNAME=postgres
 
 # Storage dirs (base dir owned by the current user so the script can write .env there)
 sudo mkdir -p "$BASE_DIR/library" "$BASE_DIR/postgres"
@@ -27,11 +28,38 @@ DB_DATA_LOCATION=$BASE_DIR/postgres
 TZ=Europe/Dublin
 IMMICH_VERSION=release
 DB_PASSWORD=$DB_PASSWORD
-DB_USERNAME=postgres
+DB_USERNAME=$DB_USERNAME
 DB_DATABASE_NAME=immich
 EOF
 chmod 600 "$ENV_FILE"
 
+DC=(sudo docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE")
+
 # Restart the stack
-sudo docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" down
-sudo docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d
+"${DC[@]}" down
+
+# Start only the database first and make sure its password matches .env
+echo "Starting database..."
+"${DC[@]}" up -d database
+
+echo "Waiting for Postgres..."
+for _ in $(seq 1 60); do
+  if "${DC[@]}" exec -T database pg_isready -q -U "$DB_USERNAME"; then
+    break
+  fi
+  sleep 2
+done
+
+# Idempotent: a no-op if the password already matches. Runs over the local socket
+# inside the container (no old password needed); the password goes via stdin so it
+# doesn't appear in the process list.
+echo "Syncing DB password with .env..."
+if printf "ALTER USER \"%s\" PASSWORD '%s';\n" "$DB_USERNAME" "$DB_PASSWORD" \
+   | "${DC[@]}" exec -T database psql -q -U "$DB_USERNAME" -d postgres; then
+  echo "DB password OK."
+else
+  echo "WARNING: could not sync DB password; Immich may fail to connect." >&2
+fi
+
+# Bring up everything else
+"${DC[@]}" up -d
