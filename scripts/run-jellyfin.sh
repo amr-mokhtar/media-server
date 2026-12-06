@@ -1,5 +1,5 @@
 #!/bin/bash
-# https://hub.docker.com/r/emby/embyserver/
+# https://jellyfin.org/docs/general/installation/container/?method=docker-cli
 
 SERVER_NAME=jellyfin-server
 
